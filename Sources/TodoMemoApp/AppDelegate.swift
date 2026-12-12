@@ -185,6 +185,7 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         guard completed > 0 else { return }
         let alert = NSAlert()
         alert.messageText = store.strings.deleteCompletedPrompt(completed)
+        alert.icon = NSApp.applicationIconImage
         alert.addButton(withTitle: store.strings.deleteAction)
         alert.addButton(withTitle: store.strings.cancelAction)
         alert.alertStyle = .warning

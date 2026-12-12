@@ -26,6 +26,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$ROOT/.build/release/TodoMemo" "$APP/Contents/MacOS/TodoMemo"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+cp "$ROOT/Resources/TodoMemo.icns" "$APP/Contents/Resources/TodoMemo.icns"
 chmod +x "$APP/Contents/MacOS/TodoMemo"
 
 plutil -lint "$APP/Contents/Info.plist" >/dev/null

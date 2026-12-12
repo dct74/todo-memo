@@ -206,6 +206,7 @@ public struct TodoListView: View {
         guard count > 0 else { return }
         let alert = NSAlert()
         alert.messageText = strings.deleteCompletedPrompt(count)
+        alert.icon = NSApp.applicationIconImage
         alert.alertStyle = .warning
         alert.addButton(withTitle: strings.deleteAction)
         alert.addButton(withTitle: strings.cancelAction)

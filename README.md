@@ -53,6 +53,7 @@ xattr -dr com.apple.quarantine /Applications/TodoMemo.app
 
 ```sh
 bash Scripts/build-app.sh          # 产物 dist/TodoMemo.app
+bash Scripts/build-icon.sh         # 重新生成 Resources/TodoMemo.icns（改了图标才需要）
 bash Scripts/package-release.sh    # 产物 build/TodoMemo-<version>.zip（含签名与校验）
 swift run TodoMemoChecks           # 69 项检查
 open dist/TodoMemo.app
