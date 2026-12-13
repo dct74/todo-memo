@@ -77,6 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([TodoStore.shared.fileURL])
     }
 
+    @objc func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(nil)
+    }
+
     @objc func quit() {
         NSApp.terminate(nil)
     }
@@ -89,6 +94,7 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
     private unowned let actions: AppDelegate
     private let store = TodoStore.shared
     private var showsCompleted: Bool
+    private weak var activeMenu: NSMenu?
     private static let width: CGFloat = 300
 
     init(actions: AppDelegate) {
@@ -103,6 +109,7 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
     }
 
     func rebuild(_ menu: NSMenu) {
+        activeMenu = menu
         menu.removeAllItems()
         let strings = store.strings
 
@@ -129,12 +136,15 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
 
 
         menu.addItem(.separator())
-        let cardTitle = actions.isCardVisible ? strings.menuHideDesktopPanel : strings.menuDesktopPanel
-        menu.addItem(action(cardTitle, #selector(AppDelegate.toggleDesktopPanel), keyEquivalent: ""))
+        let cardItem = action(strings.menuDesktopPanel, #selector(AppDelegate.toggleDesktopPanel), keyEquivalent: "")
+        // A toggle, so it carries a checkmark instead of a changing title.
+        cardItem.state = actions.isCardVisible ? .on : .off
+        menu.addItem(cardItem)
         menu.addItem(action("\(strings.menuOpenFile) \(strings.menuOpenFileDetail)",
                             #selector(AppDelegate.openTodoFile), keyEquivalent: ""))
         menu.addItem(action(strings.menuReveal, #selector(AppDelegate.revealTodoFile), keyEquivalent: ""))
         menu.addItem(.separator())
+        menu.addItem(action(strings.menuAbout, #selector(AppDelegate.showAbout), keyEquivalent: ""))
         menu.addItem(action(strings.menuQuit, #selector(AppDelegate.quit), keyEquivalent: "q"))
     }
 

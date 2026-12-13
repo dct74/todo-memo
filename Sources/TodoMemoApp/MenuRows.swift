@@ -42,8 +42,45 @@ func menuRowHeight(for attributed: NSAttributedString) -> CGFloat {
     return max(20, ceil(bounds.height) + MenuRowStyle.verticalInset * 2 + 2)
 }
 
+/// Menu rows are custom views, so AppKit does not give them the standard hover
+/// highlight; without it they look inert. The click feedback is drawn behind the
+/// row's own content.
+class HighlightingRowView: NSView {
+    private var trackingAreaRef: NSTrackingArea?
+    private var isHovered = false {
+        didSet { needsDisplay = true }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let trackingAreaRef { removeTrackingArea(trackingAreaRef) }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        trackingAreaRef = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { isHovered = true }
+    override func mouseExited(with event: NSEvent) { isHovered = false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard isHovered else { return }
+        NSColor.selectedContentBackgroundColor.withAlphaComponent(0.16).setFill()
+        NSBezierPath(
+            roundedRect: bounds.insetBy(dx: 10, dy: 1),
+            xRadius: 5,
+            yRadius: 5
+        ).fill()
+    }
+}
+
 /// Checkbox + inline Markdown, as a menu item view.
-final class TodoRowView: NSView {
+final class TodoRowView: HighlightingRowView {
     private let onToggle: () -> Void
     private let checkbox = NSButton()
 
@@ -54,11 +91,12 @@ final class TodoRowView: NSView {
         let attributed = menuAttributed(item.text, checked: item.checked, secondary: item.checked)
         let textHeight = height - MenuRowStyle.verticalInset * 2
 
+        // 20pt hit area around a 13pt glyph: a 13pt target is fiddly with a mouse.
         checkbox.frame = NSRect(
-            x: MenuRowStyle.horizontalInset,
-            y: (height - 14) / 2,
+            x: MenuRowStyle.horizontalInset - 4,
+            y: (height - 20) / 2,
             width: MenuRowStyle.checkboxWidth,
-            height: 14
+            height: 20
         )
         checkbox.setButtonType(.momentaryChange)
         checkbox.isBordered = false
@@ -99,7 +137,7 @@ final class TodoRowView: NSView {
 
 /// The "Completed N" header. A custom view item so a click can toggle the
 /// section without the menu dismissing, exactly like the desktop card.
-final class CompletedHeaderView: NSView {
+final class CompletedHeaderView: HighlightingRowView {
     private let onToggle: () -> Void
     private let onDelete: () -> Void
     private let chevron = NSImageView()
@@ -127,10 +165,10 @@ final class CompletedHeaderView: NSView {
 
         let trash = NSButton()
         trash.frame = NSRect(
-            x: MenuRowStyle.width - MenuRowStyle.horizontalInset - 14,
-            y: (height - 14) / 2,
-            width: 14,
-            height: 14
+            x: MenuRowStyle.width - MenuRowStyle.horizontalInset - 20,
+            y: (height - 20) / 2,
+            width: 20,
+            height: 20
         )
         trash.setButtonType(.momentaryChange)
         trash.isBordered = false
@@ -160,9 +198,9 @@ final class CompletedHeaderView: NSView {
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let trashRect = NSRect(
-            x: MenuRowStyle.width - MenuRowStyle.horizontalInset - 18,
+            x: MenuRowStyle.width - MenuRowStyle.horizontalInset - 24,
             y: 0,
-            width: 20,
+            width: 28,
             height: bounds.height
         )
         guard !trashRect.contains(point) else { return }
@@ -190,7 +228,7 @@ final class TransparentTextField: NSTextField {
 /// Inline quick add inside the menu, matching the desktop card. AppKit focuses
 /// the first text field of a menu on open, which is what drew the white box, so
 /// this view stays out of the key loop and grabs focus when clicked instead.
-final class QuickAddView: NSView, NSTextFieldDelegate {
+final class QuickAddView: HighlightingRowView, NSTextFieldDelegate {
     private let field = TransparentTextField()
     private let onSubmit: (String) -> Void
 
@@ -238,7 +276,13 @@ final class QuickAddView: NSView, NSTextFieldDelegate {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func mouseDown(with event: NSEvent) {
+        focus()
+    }
+
+    /// Used by ⌘N.
+    func focus() {
         window?.makeFirstResponder(field)
+        field.clearEditorBackground()
     }
 
     @objc private func submit() {

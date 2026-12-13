@@ -51,6 +51,9 @@ struct TodoRow: View {
                     .foregroundStyle(
                         item.checked ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint)
                     )
+                    // 20pt target around a 13pt glyph.
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(item.checked ? strings.markNotDone : strings.markDone)
@@ -190,8 +193,11 @@ public struct TodoListView: View {
             Button {
                 confirmDeleteCompleted()
             } label: {
+                // 20pt target so it is not a pixel hunt.
                 Image(systemName: "trash")
                     .font(.system(size: 10))
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(strings.menuDeleteCompleted)
