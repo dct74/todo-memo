@@ -41,9 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         statusItem = item
         refreshStatusItem()
 
+        card.onVisibilityChanged = { [weak self] visible in
+            guard let self else { return }
+            self.isCardVisible = visible
+            UserDefaults.standard.set(visible, forKey: "showDesktopPanel")
+        }
         if UserDefaults.standard.bool(forKey: "showDesktopPanel") {
             card.show(store: TodoStore.shared)
-            isCardVisible = true
         }
 
         badgeObserver = TodoStore.shared.objectWillChange
@@ -64,8 +68,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     @objc func toggleDesktopPanel() {
         card.toggle(store: TodoStore.shared)
-        isCardVisible = card.isVisible
-        UserDefaults.standard.set(isCardVisible, forKey: "showDesktopPanel")
     }
 
     @objc func openTodoFile() {

@@ -10,11 +10,12 @@ let outputDirectory = CommandLine.arguments.count > 1
     : "build/TodoMemo.iconset"
 
 let canvas: CGFloat = 1024
-// Big Sur icon grid: the tile is inset and its corner radius is a fixed
-// fraction of the tile, which is what makes it look native next to system apps.
-let inset: CGFloat = 92
+// Apple's macOS icon template: an 824pt tile centred in the 1024 canvas, with a
+// corner radius of 185.4pt (0.225 of the tile). Matching these numbers is what
+// makes the icon sit correctly next to system icons.
+let inset: CGFloat = 100
 let tileRect = NSRect(x: inset, y: inset, width: canvas - inset * 2, height: canvas - inset * 2)
-let cornerRadius = tileRect.width * 0.2237
+let cornerRadius = tileRect.width * 0.225
 
 func renderIcon() -> NSImage {
     let image = NSImage(size: NSSize(width: canvas, height: canvas))

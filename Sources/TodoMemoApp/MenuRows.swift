@@ -156,6 +156,7 @@ final class CompletedHeaderView: HighlightingRowView {
     private let onToggle: () -> Void
     private let onDelete: () -> Void
     private let chevron = NSImageView()
+    private var chevronExpanded = false
     private let counter = NSTextField(labelWithString: "")
 
     init(expanded: Bool, count: Int, strings: Strings, width: CGFloat, height: CGFloat = 22,
@@ -329,6 +330,12 @@ enum DisclosureImage {
     static func warm() {
         _ = expanded(true)
         _ = expanded(false)
+    }
+
+    /// Drops the rendered images so the next request picks up the new appearance
+    /// colour.
+    static func invalidate() {
+        cache.removeAll()
     }
 
     static func expanded(_ isExpanded: Bool) -> NSImage {

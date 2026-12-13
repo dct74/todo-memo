@@ -31,6 +31,10 @@ public final class DesktopPanelController: NSObject {
 
     public var isVisible: Bool { panel?.isVisible == true }
 
+    /// Called whenever the card is shown or hidden, so the menu can keep its
+    /// checkmark honest.
+    public var onVisibilityChanged: ((Bool) -> Void)?
+
     public var isPinned: Bool {
         get { UserDefaults.standard.bool(forKey: Self.pinnedKey) }
         set {
@@ -42,10 +46,15 @@ public final class DesktopPanelController: NSObject {
 
     public func toggle(store: TodoStore) {
         if isVisible {
-            panel?.orderOut(nil)
+            hide()
         } else {
             show(store: store)
         }
+    }
+
+    public func hide() {
+        panel?.orderOut(nil)
+        onVisibilityChanged?(false)
     }
 
     public func show(store: TodoStore) {
@@ -55,6 +64,7 @@ public final class DesktopPanelController: NSObject {
         applyContentHeight(reportedHeight)
         positionIfNeeded()
         panel?.orderFrontRegardless()
+        onVisibilityChanged?(true)
     }
 
     /// Called by the view with its measured height: the window is sized to the
@@ -112,6 +122,7 @@ public final class DesktopPanelController: NSObject {
         self.hosting = hosting
         panel.contentView = hosting
 
+        panel.onCancel = { [weak self] in self?.hide() }
         panel.delegate = self
     }
 
@@ -152,8 +163,15 @@ extension DesktopPanelController: NSWindowDelegate {
 
 /// Borderless panels are not key by default, and the card has a text field.
 final class CardPanel: NSPanel {
+    /// Esc hides the card. Every window needs a way out that is not the menu.
+    var onCancel: (() -> Void)?
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func cancelOperation(_ sender: Any?) {
+        onCancel?()
+    }
 
     /// A non-activating panel can be key, but macOS only delivers keystrokes to
     /// the active app — so activate when the user clicks into the text field.
