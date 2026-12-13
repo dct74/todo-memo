@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         menu.delegate = builder
         menuBuilder = builder
 
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.menu = menu
         if let button = item.button {
             button.image = NSImage(
@@ -57,9 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             }
     }
 
+    /// Icon only: HIG asks menu bar extras not to spend menu bar width on text.
+    /// The count lives in the accessibility label and the tooltip.
     private func refreshStatusItem() {
         let store = TodoStore.shared
-        statusItem?.button?.title = store.badgeTitle
         statusItem?.button?.image?.accessibilityDescription = store.menuBarAccessibilityLabel
         statusItem?.button?.toolTip = store.menuBarAccessibilityLabel
     }

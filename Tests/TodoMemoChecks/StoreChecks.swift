@@ -28,8 +28,7 @@ func storeChecks() {
         check("toggle flips state", store.items[0].checked)
         check("toggle writes to disk",
               (try? String(contentsOf: file, encoding: .utf8))?.contains("- [x] 点一下圆圈就能勾掉") == true)
-        check("badge counts open items", store.badgeTitle == "2", store.badgeTitle)
-        check("accessibility label", store.menuBarAccessibilityLabel.contains("2 项待办"))
+        check("accessibility label carries the count", store.menuBarAccessibilityLabel.contains("2 项待办"))
 
         store.toggle(store.items[0])
         check("toggle back", !store.items[0].checked)

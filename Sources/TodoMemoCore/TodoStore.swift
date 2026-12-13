@@ -14,8 +14,6 @@ public final class TodoStore: ObservableObject {
 
     public var openItems: [TodoItem] { items.filter { !$0.checked } }
     public var completedItems: [TodoItem] { items.filter(\.checked) }
-    public var badgeTitle: String { openItems.isEmpty ? "" : "\(openItems.count)" }
-
     /// Also the strings the accessibility tree exposes for the menu bar item,
     /// which makes the count verifiable from `osascript`.
     public var menuBarAccessibilityLabel: String {
