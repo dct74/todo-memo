@@ -23,12 +23,22 @@ public final class DesktopPanelController: NSObject {
     /// content, and `NSWindow`'s own frame autosave stores the bottom-left
     /// corner, which made the card drift down on every launch.
     private static let originKey = "TodoMemoDesktopPanelOrigin"
+    private static let pinnedKey = "TodoMemoDesktopPanelPinned"
     private static let minimumHeight: CGFloat = 96
 
     public override init() { super.init() }
 
 
     public var isVisible: Bool { panel?.isVisible == true }
+
+    public var isPinned: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.pinnedKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.pinnedKey)
+            panel?.isFloatingPanel = newValue
+            panel?.level = newValue ? .floating : .normal
+        }
+    }
 
     public func toggle(store: TodoStore) {
         if isVisible {
@@ -78,8 +88,10 @@ public final class DesktopPanelController: NSObject {
         // Background dragging does not fire with SwiftUI content; the drag
         // strip calls performDrag itself.
         panel.isMovableByWindowBackground = false
-        panel.isFloatingPanel = true
-        panel.level = .floating
+        // Normal level by default: an auxiliary window should not cover other
+        // apps' windows. "Keep on Top" is an explicit opt-in.
+        panel.isFloatingPanel = isPinned
+        panel.level = isPinned ? .floating : .normal
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isOpaque = false

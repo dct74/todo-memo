@@ -28,7 +28,7 @@ func localizationChecks() {
     // Nothing English-facing may still carry Chinese characters.
     let englishStrings = [
         en.addPlaceholder, en.nothingOpen, en.allDone, en.completedSection,
-        en.markDone, en.markNotDone, en.menuDesktopPanel, en.menuAbout,
+        en.markDone, en.markNotDone, en.menuDesktopPanel, en.menuKeepOnTop, en.menuAbout,
         en.menuOpenFile, en.menuReveal, en.menuQuit, en.panelDragHint,
         en.fileChanged, en.template, en.openCount(1), en.openCount(5),
         en.menuBarLabel(1), en.menuBarLabel(0), en.unreadable("/tmp/x"), en.writeFailed("x"),

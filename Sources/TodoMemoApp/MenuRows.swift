@@ -5,11 +5,26 @@ import TodoMemoCore
 /// lays out late, which showed up as an opaque white field on first appearance
 /// and as rows whose height had not been measured yet (text overlapping).
 enum MenuRowStyle {
-    static let width: CGFloat = 300
     static let horizontalInset: CGFloat = 14
     static let verticalInset: CGFloat = 3
     static let checkboxWidth: CGFloat = 20
     static let font = NSFont.systemFont(ofSize: 13)
+    /// Menus size themselves to their content; custom view rows cannot, so the
+    /// width is measured from the text and clamped to a readable range.
+    static let minimumWidth: CGFloat = 240
+    static let maximumWidth: CGFloat = 460
+}
+
+func menuTextWidth(layoutWidth: CGFloat) -> CGFloat {
+    layoutWidth - MenuRowStyle.horizontalInset * 2 - MenuRowStyle.checkboxWidth - 6
+}
+
+/// Natural width for a set of rows: the widest one on a single line, clamped.
+func menuContentWidth(for rows: [NSAttributedString]) -> CGFloat {
+    let widest = rows.map { row -> CGFloat in
+        row.size().width + MenuRowStyle.horizontalInset * 2 + MenuRowStyle.checkboxWidth + 6
+    }.max() ?? 0
+    return min(max(widest.rounded(.up), MenuRowStyle.minimumWidth), MenuRowStyle.maximumWidth)
 }
 
 func menuAttributed(_ markdown: String, checked: Bool, secondary: Bool) -> NSAttributedString {
@@ -33,8 +48,8 @@ func menuAttributed(_ markdown: String, checked: Bool, secondary: Bool) -> NSAtt
 }
 
 /// Height a single-line-wrapping row needs at the menu width.
-func menuRowHeight(for attributed: NSAttributedString) -> CGFloat {
-    let available = MenuRowStyle.width - MenuRowStyle.horizontalInset * 2 - MenuRowStyle.checkboxWidth - 6
+func menuRowHeight(for attributed: NSAttributedString, layoutWidth: CGFloat) -> CGFloat {
+    let available = menuTextWidth(layoutWidth: layoutWidth)
     let bounds = attributed.boundingRect(
         with: NSSize(width: available, height: .greatestFiniteMagnitude),
         options: [.usesLineFragmentOrigin, .usesFontLeading]
@@ -84,9 +99,9 @@ final class TodoRowView: HighlightingRowView {
     private let onToggle: () -> Void
     private let checkbox = NSButton()
 
-    init(item: TodoItem, strings: Strings, height: CGFloat, onToggle: @escaping () -> Void) {
+    init(item: TodoItem, strings: Strings, width: CGFloat, height: CGFloat, onToggle: @escaping () -> Void) {
         self.onToggle = onToggle
-        super.init(frame: NSRect(x: 0, y: 0, width: MenuRowStyle.width, height: height))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: height))
 
         let attributed = menuAttributed(item.text, checked: item.checked, secondary: item.checked)
         let textHeight = height - MenuRowStyle.verticalInset * 2
@@ -115,7 +130,7 @@ final class TodoRowView: HighlightingRowView {
         label.frame = NSRect(
             x: MenuRowStyle.horizontalInset + MenuRowStyle.checkboxWidth + 6,
             y: MenuRowStyle.verticalInset,
-            width: MenuRowStyle.width - MenuRowStyle.horizontalInset * 2 - MenuRowStyle.checkboxWidth - 6,
+            width: width - MenuRowStyle.horizontalInset * 2 - MenuRowStyle.checkboxWidth - 6,
             height: textHeight
         )
         label.maximumNumberOfLines = 0
@@ -143,11 +158,11 @@ final class CompletedHeaderView: HighlightingRowView {
     private let chevron = NSImageView()
     private let counter = NSTextField(labelWithString: "")
 
-    init(expanded: Bool, count: Int, strings: Strings, height: CGFloat = 22,
+    init(expanded: Bool, count: Int, strings: Strings, width: CGFloat, height: CGFloat = 22,
          onToggle: @escaping () -> Void, onDelete: @escaping () -> Void) {
         self.onToggle = onToggle
         self.onDelete = onDelete
-        super.init(frame: NSRect(x: 0, y: 0, width: MenuRowStyle.width, height: height))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: height))
 
         chevron.frame = NSRect(x: MenuRowStyle.horizontalInset, y: (height - 12) / 2, width: 10, height: 12)
         chevron.imageScaling = .scaleProportionallyDown
@@ -156,7 +171,7 @@ final class CompletedHeaderView: HighlightingRowView {
         counter.frame = NSRect(
             x: MenuRowStyle.horizontalInset + 16,
             y: (height - 14) / 2,
-            width: MenuRowStyle.width - MenuRowStyle.horizontalInset * 2 - 16 - 20,
+            width: width - MenuRowStyle.horizontalInset * 2 - 16 - 26,
             height: 14
         )
         counter.font = NSFont.systemFont(ofSize: 11)
@@ -165,7 +180,7 @@ final class CompletedHeaderView: HighlightingRowView {
 
         let trash = NSButton()
         trash.frame = NSRect(
-            x: MenuRowStyle.width - MenuRowStyle.horizontalInset - 20,
+            x: width - MenuRowStyle.horizontalInset - 20,
             y: (height - 20) / 2,
             width: 20,
             height: 20
@@ -179,6 +194,7 @@ final class CompletedHeaderView: HighlightingRowView {
         trash.action = #selector(deleteTapped)
         trash.toolTip = strings.menuDeleteCompleted
         addSubview(trash)
+
 
         update(expanded: expanded, count: count, strings: strings)
     }
@@ -196,14 +212,14 @@ final class CompletedHeaderView: HighlightingRowView {
 
     /// Clicking anywhere on the row except the trash button toggles the section.
     override func mouseDown(with event: NSEvent) {
-        let point = convert(event.locationInWindow, from: nil)
+        let local = convert(event.locationInWindow, from: nil)
         let trashRect = NSRect(
-            x: MenuRowStyle.width - MenuRowStyle.horizontalInset - 24,
+            x: bounds.width - MenuRowStyle.horizontalInset - 24,
             y: 0,
             width: 28,
             height: bounds.height
         )
-        guard !trashRect.contains(point) else { return }
+        guard !trashRect.contains(local) else { return }
         onToggle()
     }
 }
@@ -234,13 +250,13 @@ final class QuickAddView: HighlightingRowView, NSTextFieldDelegate {
 
     override var acceptsFirstResponder: Bool { false }
 
-    init(strings: Strings, onSubmit: @escaping (String) -> Void) {
+    init(strings: Strings, width: CGFloat, onSubmit: @escaping (String) -> Void) {
         self.onSubmit = onSubmit
         let height: CGFloat = 26
-        super.init(frame: NSRect(x: 0, y: 0, width: MenuRowStyle.width, height: height))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: height))
 
         let buttonWidth: CGFloat = 18
-        let fieldWidth = MenuRowStyle.width - MenuRowStyle.horizontalInset * 2 - buttonWidth - 6
+        let fieldWidth = width - MenuRowStyle.horizontalInset * 2 - buttonWidth - 6
 
         field.frame = NSRect(x: MenuRowStyle.horizontalInset, y: 4, width: fieldWidth, height: 18)
         field.placeholderString = strings.addPlaceholder
@@ -258,7 +274,7 @@ final class QuickAddView: HighlightingRowView, NSTextFieldDelegate {
 
         let button = NSButton()
         button.frame = NSRect(
-            x: MenuRowStyle.width - MenuRowStyle.horizontalInset - buttonWidth,
+            x: width - MenuRowStyle.horizontalInset - buttonWidth,
             y: (height - 16) / 2,
             width: buttonWidth,
             height: 16

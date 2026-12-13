@@ -77,6 +77,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([TodoStore.shared.fileURL])
     }
 
+    var isCardPinned: Bool { card.isPinned }
+
+    @objc func toggleKeepOnTop() {
+        card.isPinned.toggle()
+    }
+
     @objc func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(nil)
@@ -113,7 +119,13 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         let strings = store.strings
 
-        menu.addItem(quickAddItem(strings, menu: menu))
+        // Rows are custom views, so the menu cannot size itself: measure the
+        // widest row and use that for every item view.
+        let measured = (store.openItems + (showsCompleted ? store.completedItems : []))
+            .map { menuAttributed($0.text, checked: $0.checked, secondary: $0.checked) }
+        let layoutWidth = menuContentWidth(for: measured)
+
+        menu.addItem(quickAddItem(strings, menu: menu, width: layoutWidth))
         menu.addItem(.separator())
 
         if store.openItems.isEmpty {
@@ -122,14 +134,14 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
             menu.addItem(empty)
         }
         for item in store.openItems {
-            menu.addItem(row(for: item, strings: strings, menu: menu))
+            menu.addItem(row(for: item, strings: strings, menu: menu, width: layoutWidth))
         }
 
         if !store.completedItems.isEmpty {
-            menu.addItem(completedHeader(strings, menu: menu))
+            menu.addItem(completedHeader(strings, menu: menu, width: layoutWidth))
             if showsCompleted {
                 for item in store.completedItems {
-                    menu.addItem(row(for: item, strings: strings, menu: menu))
+                    menu.addItem(row(for: item, strings: strings, menu: menu, width: layoutWidth))
                 }
             }
         }
@@ -140,6 +152,10 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         // A toggle, so it carries a checkmark instead of a changing title.
         cardItem.state = actions.isCardVisible ? .on : .off
         menu.addItem(cardItem)
+
+        let pinItem = action(strings.menuKeepOnTop, #selector(AppDelegate.toggleKeepOnTop), keyEquivalent: "")
+        pinItem.state = actions.isCardPinned ? .on : .off
+        menu.addItem(pinItem)
         menu.addItem(action("\(strings.menuOpenFile) \(strings.menuOpenFileDetail)",
                             #selector(AppDelegate.openTodoFile), keyEquivalent: ""))
         menu.addItem(action(strings.menuReveal, #selector(AppDelegate.revealTodoFile), keyEquivalent: ""))
@@ -150,10 +166,10 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
 
     // MARK: - Items
 
-    private func row(for item: TodoItem, strings: Strings, menu: NSMenu) -> NSMenuItem {
+    private func row(for item: TodoItem, strings: Strings, menu: NSMenu, width: CGFloat) -> NSMenuItem {
         let attributed = menuAttributed(item.text, checked: item.checked, secondary: item.checked)
-        let height = menuRowHeight(for: attributed)
-        let view = TodoRowView(item: item, strings: strings, height: height) { [weak self, weak menu] in
+        let height = menuRowHeight(for: attributed, layoutWidth: width)
+        let view = TodoRowView(item: item, strings: strings, width: width, height: height) { [weak self, weak menu] in
             guard let self else { return }
             self.store.toggle(item)
             menu?.cancelTracking()
@@ -161,8 +177,8 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         return viewItem(view)
     }
 
-    private func quickAddItem(_ strings: Strings, menu: NSMenu) -> NSMenuItem {
-        let view = QuickAddView(strings: strings) { [weak self, weak menu] text in
+    private func quickAddItem(_ strings: Strings, menu: NSMenu, width: CGFloat) -> NSMenuItem {
+        let view = QuickAddView(strings: strings, width: width) { [weak self, weak menu] text in
             guard let self, let menu else { return }
             self.store.add(text)
             self.rebuild(menu)
@@ -171,11 +187,12 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         return viewItem(view)
     }
 
-    private func completedHeader(_ strings: Strings, menu: NSMenu) -> NSMenuItem {
+    private func completedHeader(_ strings: Strings, menu: NSMenu, width: CGFloat) -> NSMenuItem {
         let view = CompletedHeaderView(
             expanded: showsCompleted,
             count: store.completedItems.count,
-            strings: strings
+            strings: strings,
+            width: width
         ) { [weak self] in
             guard let self else { return }
             self.showsCompleted.toggle()

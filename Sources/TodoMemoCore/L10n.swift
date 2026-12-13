@@ -58,6 +58,7 @@ public struct Strings: Sendable, Equatable {
     // MARK: Menus
 
     public var menuDesktopPanel: String { pick("桌面悬浮面板", "Desktop Panel") }
+    public var menuKeepOnTop: String { pick("置顶显示", "Keep on Top") }
     public var menuAbout: String { pick("关于 TodoMemo", "About TodoMemo") }
     public var menuOpenFile: String { pick("用默认程序打开", "Open in Default App") }
     public var menuOpenFileDetail: String { pick("todo.md", "todo.md") }
